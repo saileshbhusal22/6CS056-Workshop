@@ -4,13 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $courseList = Course::latest()->get();
+        $currentUser = $request->user();
+
+        $courseList = $currentUser->isAdmin()
+            ? Course::latest()->get()
+            : $currentUser->courses()->latest()->get();
 
         return view('courses.list', [
             'courseList' => $courseList,
@@ -27,7 +32,7 @@ class CourseController extends Controller
         $validatedInput = $request->validate($this->validationRules());
         $validatedInput['is_active'] = $request->boolean('is_active');
 
-        $createdCourse = Course::create($validatedInput);
+        $createdCourse = $request->user()->courses()->create($validatedInput);
 
         return redirect()
             ->route('courses.index')
@@ -36,6 +41,8 @@ class CourseController extends Controller
 
     public function show(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.detail', [
             'courseRecord' => $course,
         ]);
@@ -43,6 +50,8 @@ class CourseController extends Controller
 
     public function edit(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('courses.edit', [
             'courseRecord' => $course,
         ]);
@@ -50,6 +59,8 @@ class CourseController extends Controller
 
     public function update(Request $request, Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $validatedInput = $request->validate($this->validationRules());
         $validatedInput['is_active'] = $request->boolean('is_active');
 
@@ -62,6 +73,8 @@ class CourseController extends Controller
 
     public function destroy(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
 
         return redirect()
