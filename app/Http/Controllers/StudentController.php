@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Student;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -10,10 +11,41 @@ class StudentController extends Controller
 {
     public function index()
     {
-        $studentList = Student::latest()->get();
+        return view('students.list');
+    }
 
-        return view('students.list', [
-            'studentList' => $studentList,
+    public function data(Request $request): JsonResponse
+    {
+        $searchKeyword = trim((string) $request->query('search', ''));
+        $requestedPage = max(1, (int) $request->query('page', 1));
+        $pageSize = 10;
+
+        $studentQuery = Student::query();
+
+        if ($searchKeyword !== '') {
+            $studentQuery->where(function ($subQuery) use ($searchKeyword) {
+                $subQuery->where('name', 'like', "%{$searchKeyword}%")
+                    ->orWhere('email', 'like', "%{$searchKeyword}%")
+                    ->orWhere('phone', 'like', "%{$searchKeyword}%");
+            });
+        }
+
+        $totalRecords = $studentQuery->count();
+        $totalPages = max(1, (int) ceil($totalRecords / $pageSize));
+        $currentPage = min($requestedPage, $totalPages);
+        $skipRows = ($currentPage - 1) * $pageSize;
+
+        $pagedStudents = $studentQuery
+            ->orderByDesc('id')
+            ->skip($skipRows)
+            ->take($pageSize)
+            ->get();
+
+        return response()->json([
+            'students' => $pagedStudents,
+            'current_page' => $currentPage,
+            'last_page' => $totalPages,
+            'total' => $totalRecords,
         ]);
     }
 
