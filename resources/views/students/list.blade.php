@@ -1,36 +1,57 @@
 <x-layouts.app title="Students">
-    <h1>Students Directory</h1>
-    <a href="{{ route('students.create') }}" class="btn">Add Student</a>
-
-    <div class="field-group" style="margin-top: 16px;">
-        <label for="student-search">Search Students</label>
-        <input
-            type="search"
-            id="student-search"
-            placeholder="Search students by name, email, or phone..."
-            autocomplete="off"
-        >
+    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Students Directory</h1>
+            <p class="mt-1 text-sm text-slate-500">Search and browse enrolled students with live server-side pagination.</p>
+        </div>
+        <a href="{{ route('students.create') }}"
+           class="w-full md:w-auto inline-flex justify-center items-center px-4 py-2.5 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs">
+            + Add Student
+        </a>
     </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody id="student-table-body">
-            {{-- Students are dynamically populated using the Fetch API --}}
-        </tbody>
-    </table>
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70">
+            <label for="student-search" class="block text-sm font-medium text-slate-700 mb-1.5">Search Students</label>
+            <input
+                type="search"
+                id="student-search"
+                placeholder="Search students by name, email, or phone..."
+                autocomplete="off"
+                class="block w-full md:max-w-md rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
+            >
+        </div>
 
-    <div id="student-pagination" style="margin-top: 16px; display: flex; align-items: center; gap: 12px;">
-        <button type="button" id="student-previous" class="btn" disabled>Previous</button>
-        <span id="student-page">Page 1 of 1</span>
-        <button type="button" id="student-next" class="btn" disabled>Next</button>
+        <div class="overflow-x-auto" id="student-table-scroll">
+            <table class="w-full min-w-[640px] text-left border-collapse">
+                <thead class="bg-slate-100 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <tr>
+                        <th class="px-4 py-3">ID</th>
+                        <th class="px-4 py-3">Name</th>
+                        <th class="px-4 py-3">Email</th>
+                        <th class="px-4 py-3 whitespace-nowrap">Phone</th>
+                        <th class="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="student-table-body" class="divide-y divide-slate-200 text-sm">
+                    {{-- Students are dynamically populated using the Fetch API --}}
+                </tbody>
+            </table>
+        </div>
+
+        <div id="student-pagination" class="px-4 py-3.5 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+            <button type="button" id="student-previous"
+                    class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer"
+                    disabled>
+                Previous
+            </button>
+            <span id="student-page" class="text-sm font-medium text-slate-600">Page 1 of 1</span>
+            <button type="button" id="student-next"
+                    class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer"
+                    disabled>
+                Next
+            </button>
+        </div>
     </div>
 
     <script>
@@ -55,18 +76,18 @@
 
         function renderStudentRows(payload) {
             if (!payload.students || payload.students.length === 0) {
-                return '<tr><td colspan="5">No students found.</td></tr>';
+                return '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No students found.</td></tr>';
             }
 
             return payload.students.map((record) => `
-                <tr>
-                    <td>${record.id}</td>
-                    <td>${escapeStudentHtml(record.name)}</td>
-                    <td>${escapeStudentHtml(record.email)}</td>
-                    <td>${escapeStudentHtml(record.phone)}</td>
-                    <td>
-                        <a href="/students/${record.id}">View</a>
-                        <a href="/students/${record.id}/edit" style="margin-left: 8px;">Edit</a>
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${record.id}</td>
+                    <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">${escapeStudentHtml(record.name)}</td>
+                    <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeStudentHtml(record.email)}</td>
+                    <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeStudentHtml(record.phone)}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
+                        <a href="/students/${record.id}" class="text-indigo-600 hover:text-indigo-900 font-medium">View</a>
+                        <a href="/students/${record.id}/edit" class="text-amber-600 hover:text-amber-900 font-medium">Edit</a>
                     </td>
                 </tr>
             `).join('');
@@ -75,8 +96,6 @@
         function syncPaginationControls(currentPage, lastPage) {
             prevPageBtn.disabled = currentPage <= 1;
             nextPageBtn.disabled = currentPage >= lastPage;
-            prevPageBtn.style.opacity = prevPageBtn.disabled ? '0.5' : '1';
-            nextPageBtn.style.opacity = nextPageBtn.disabled ? '0.5' : '1';
             pageIndicator.textContent = `Page ${currentPage} of ${lastPage}`;
         }
 
@@ -115,7 +134,7 @@
                 if (err.name === 'AbortError') {
                     return;
                 }
-                studentTableBody.innerHTML = '<tr><td colspan="5" style="color: #dc2626;">Failed to load students. Please check your connection and try again.</td></tr>';
+                studentTableBody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-rose-600 font-medium">Failed to load students. Please check your connection and try again.</td></tr>';
             }
         }
 
